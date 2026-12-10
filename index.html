@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#1e1e1e">
   <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>Digitaal Archief</title>
   <style>
     :root {
       --bg: #121212;
       --surface: #1e1e1e;
+      --surface-2: #262626;
       --primary: #2196F3;
       --accent: #4CAF50;
       --note: #FF9800;
@@ -27,7 +30,7 @@
     }
     header {
       background-color: var(--surface);
-      padding: 16px 20px;
+      padding: 14px 18px;
       border-bottom: 2px solid var(--primary);
       display: flex;
       justify-content: space-between;
@@ -37,20 +40,31 @@
       top: 0;
       z-index: 10;
     }
-    header h1 { margin: 0; font-size: 1.35rem; }
-    .header-right { display: flex; align-items: center; gap: 10px; }
-    .btn-lock {
-      background: #333;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .btn-top {
+      background: var(--surface-2);
       color: #fff;
       border: 1px solid #555;
       padding: 8px 12px;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: bold;
       cursor: pointer;
     }
+    .btn-top:active { background: var(--primary); }
 
-    /* Pincode Vergrendelscherm */
     #lockScreen {
       position: fixed;
       inset: 0;
@@ -70,7 +84,14 @@
       max-width: 360px;
       text-align: center;
     }
-    .pin-card h2 { margin: 0 0 8px 0; font-size: 1.4rem; }
+    .pin-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      margin: 0 auto 12px auto;
+      display: block;
+    }
+    .pin-card h2 { margin: 0 0 6px 0; font-size: 1.4rem; }
     .pin-card p { margin: 0 0 18px 0; color: var(--text-muted); font-size: 0.95rem; }
     .pin-dots {
       display: flex;
@@ -302,7 +323,8 @@
 
 <div id="lockScreen">
   <div class="pin-card">
-    <h2>🔒 Digitaal Archief</h2>
+    <img class="pin-logo" src="./icon-192.png" alt="Digitaal Archief">
+    <h2>Digitaal Archief</h2>
     <p>Voer je pincode in om te openen</p>
     <div class="pin-dots">
       <div class="pin-dot" id="dot0"></div>
@@ -329,10 +351,13 @@
 </div>
 
 <header>
-  <h1>📁 Digitaal Archief</h1>
+  <div class="brand">
+    <img class="brand-icon" src="./icon-192.png" alt="Icoon">
+    <h1>Digitaal Archief</h1>
+  </div>
   <div class="header-right">
     <span id="statusText" style="font-size: 0.9rem; color: #4CAF50;">Gereed</span>
-    <button class="btn-lock" onclick="lockApp()">🔒 Slot</button>
+    <button class="btn-top" onclick="lockApp()">🔒 Slot</button>
   </div>
 </header>
 
@@ -434,7 +459,6 @@
   const PIN_CODE = '1234';
 
   let enteredPin = '';
-  let isUnlocked = false;
   let afdelingen = [];
   let huidigeAfdelingId = null;
   let huidigeDocumenten = [];
@@ -473,7 +497,6 @@
 
   function checkPin() {
     if (enteredPin === PIN_CODE) {
-      isUnlocked = true;
       enteredPin = '';
       updatePinDots();
       document.getElementById('pinError').innerText = '';
@@ -489,7 +512,6 @@
   }
 
   function lockApp() {
-    isUnlocked = false;
     enteredPin = '';
     updatePinDots();
     document.getElementById('pinError').innerText = '';
@@ -581,7 +603,7 @@
       return;
     }
     docs.forEach(doc => {
-      const safeName = doc.name.replace(/'/g, "\\'");
+      const safeName = doc.name.replace(/'/g, "\'");
       const item = document.createElement('div');
       item.className = 'doc-item';
       item.innerHTML = `
@@ -634,8 +656,8 @@
   }
 
   function updateBestandsnaamVoorbeeld() {
-    const datum = (document.getElementById('noteDatum').value || getVandaagString()).replace(/[\\/:*?"<>|]/g, '-');
-    const onderwerpRuim = (document.getElementById('noteOnderwerp').value || 'Onderwerp').replace(/[\\/:*?"<>|]/g, '').trim();
+    const datum = (document.getElementById('noteDatum').value || getVandaagString()).replace(/[\/:*?"<>|]/g, '-');
+    const onderwerpRuim = (document.getElementById('noteOnderwerp').value || 'Onderwerp').replace(/[\/:*?"<>|]/g, '').trim();
     const onderwerp = onderwerpRuim || 'Onderwerp';
     document.getElementById('noteFilenamePreview').innerText = `Bestandsnaam: ${datum} - ${onderwerp}.pdf`;
   }
