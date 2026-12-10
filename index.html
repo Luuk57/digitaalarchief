@@ -32,11 +32,85 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       position: sticky;
       top: 0;
       z-index: 10;
     }
-    header h1 { margin: 0; font-size: 1.4rem; }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .btn-lock {
+      background: #333;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Pincode Vergrendelscherm */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+    }
+    .pin-card h2 { margin: 0 0 8px 0; font-size: 1.4rem; }
+    .pin-card p { margin: 0 0 18px 0; color: var(--text-muted); font-size: 0.95rem; }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      background: transparent;
+    }
+    .pin-dot.filled { background: var(--primary); }
+    .pin-error {
+      min-height: 22px;
+      color: #ef5350;
+      font-weight: bold;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .key-btn {
+      padding: 16px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #262626;
+      color: #fff;
+      cursor: pointer;
+    }
+    .key-btn:active { background: var(--primary); }
+    .key-clear { background: #3a2323; font-size: 1rem; }
+    .key-ok { background: var(--accent); font-size: 1rem; }
 
     .container {
       max-width: 900px;
@@ -226,9 +300,40 @@
 </head>
 <body>
 
+<div id="lockScreen">
+  <div class="pin-card">
+    <h2>🔒 Digitaal Archief</h2>
+    <p>Voer je pincode in om te openen</p>
+    <div class="pin-dots">
+      <div class="pin-dot" id="dot0"></div>
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+    <div class="keypad">
+      <button class="key-btn" onclick="pressDigit('1')">1</button>
+      <button class="key-btn" onclick="pressDigit('2')">2</button>
+      <button class="key-btn" onclick="pressDigit('3')">3</button>
+      <button class="key-btn" onclick="pressDigit('4')">4</button>
+      <button class="key-btn" onclick="pressDigit('5')">5</button>
+      <button class="key-btn" onclick="pressDigit('6')">6</button>
+      <button class="key-btn" onclick="pressDigit('7')">7</button>
+      <button class="key-btn" onclick="pressDigit('8')">8</button>
+      <button class="key-btn" onclick="pressDigit('9')">9</button>
+      <button class="key-btn key-clear" onclick="clearPin()">Wis</button>
+      <button class="key-btn" onclick="pressDigit('0')">0</button>
+      <button class="key-btn key-ok" onclick="checkPin()">OK</button>
+    </div>
+  </div>
+</div>
+
 <header>
   <h1>📁 Digitaal Archief</h1>
-  <span id="statusText" style="font-size: 0.9rem; color: #4CAF50;">Gereed</span>
+  <div class="header-right">
+    <span id="statusText" style="font-size: 0.9rem; color: #4CAF50;">Gereed</span>
+    <button class="btn-lock" onclick="lockApp()">🔒 Slot</button>
+  </div>
 </header>
 
 <div class="container">
@@ -326,7 +431,10 @@
 
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbzlcPrpOqctdpj-gDPQA8s_9jxVmv6oHnbXyA1xDM9obECQVVkGWRxndmQbBTz-PFe_/exec';
+  const PIN_CODE = '1234';
 
+  let enteredPin = '';
+  let isUnlocked = false;
   let afdelingen = [];
   let huidigeAfdelingId = null;
   let huidigeDocumenten = [];
@@ -339,9 +447,54 @@
     });
   }
 
-  window.onload = function() {
-    laadAfdelingen();
-  };
+  function updatePinDots() {
+    for (let i = 0; i < 4; i++) {
+      const dot = document.getElementById('dot' + i);
+      if (i < enteredPin.length) dot.classList.add('filled');
+      else dot.classList.remove('filled');
+    }
+  }
+
+  function pressDigit(d) {
+    if (enteredPin.length >= 4) return;
+    enteredPin += d;
+    document.getElementById('pinError').innerText = '';
+    updatePinDots();
+    if (enteredPin.length === 4) {
+      setTimeout(checkPin, 120);
+    }
+  }
+
+  function clearPin() {
+    enteredPin = '';
+    document.getElementById('pinError').innerText = '';
+    updatePinDots();
+  }
+
+  function checkPin() {
+    if (enteredPin === PIN_CODE) {
+      isUnlocked = true;
+      enteredPin = '';
+      updatePinDots();
+      document.getElementById('pinError').innerText = '';
+      document.getElementById('lockScreen').style.display = 'none';
+      if (afdelingen.length === 0) {
+        laadAfdelingen();
+      }
+    } else {
+      document.getElementById('pinError').innerText = 'Onjuiste pincode';
+      enteredPin = '';
+      updatePinDots();
+    }
+  }
+
+  function lockApp() {
+    isUnlocked = false;
+    enteredPin = '';
+    updatePinDots();
+    document.getElementById('pinError').innerText = '';
+    document.getElementById('lockScreen').style.display = 'flex';
+  }
 
   function setStatus(tekst) {
     document.getElementById('statusText').innerText = tekst;
